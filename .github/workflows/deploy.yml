@@ -28,10 +28,34 @@ jobs:
         with:
           name: site
           path: dist
-  deploy:
+  staging:
+    if: github.event_name == 'pull_request'
     needs: build
     runs-on: ubuntu-latest
-    environment: ${{ github.event_name == 'pull_request' && 'staging' || 'production' }}
+    environment:
+      name: staging
+      url: https://scraping83-lab.github.io/meridian-landing-staging/
+    steps:
+      - uses: actions/download-artifacts@v8
+        with:
+          name: site
+          path: dist
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          personal_token: ${{ secrets.STAGING_TOKEN }}
+          external_repository: scraping83-lab/meridian-landing-staging
+          publish_dir: ./dist
+          publish_branch: gh-pages
+      - name: Summary
+        run: |
+          echo "Staging: https://scraping83-lab.github.io/meridian-landing-staging/" >> "$GITHUB_STEP_SUMMARY"
+  deploy:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: produciton
+      url: https://scraping83-lab.github.io/meridian-landing/
     steps:
       - uses: actions/checkout@v7
         with:
@@ -46,8 +70,13 @@ jobs:
           path: dist
       - uses: actions/deploy-pages@v5
         id: deployment
-        with:
-          preview: ${{ github.event_name == 'pull_request' }}
+        continue-on-error: true
+      - uses: actions/deploy-pages@v5
+        if: steps.deployment.outcome == 'failure'
+        id: retry
+      - name: Fail if both attemps failed
+        if: steps.deployment.outcome == 'failure' && steps.retry.outcome == 'failure'
+        run: exit 1
       - name: Tag the production release
         if: github.event_name == 'push'
         run: |
@@ -56,5 +85,5 @@ jobs:
           git tag "v${{ github.run_number }}"
           git push origin "v${{ github.run_number }}"
       - name: Sumamry
-        run: echo "Deployed to ${{ steps.deployment.outputs.page_url }}" >> "$GITHUB_STEP_SUMMARY"
+        run: echo "Deployed to ${{ steps.deployment.outputs.page_url || steps.retry.outputs.page_url }}" >> "$GITHUB_STEP_SUMMARY"
       
