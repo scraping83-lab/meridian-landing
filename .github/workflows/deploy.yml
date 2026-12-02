@@ -54,7 +54,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     environment:
-      name: produciton
+      name: production
       url: https://scraping83-lab.github.io/meridian-landing/
     steps:
       - uses: actions/checkout@v7
