@@ -36,7 +36,7 @@ jobs:
       name: staging
       url: https://scraping83-lab.github.io/meridian-landing-staging/
     steps:
-      - uses: actions/download-artifacts@v8
+      - uses: actions/download-artifact@v8
         with:
           name: site
           path: dist
